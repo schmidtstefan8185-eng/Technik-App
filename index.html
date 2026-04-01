@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0f1e">
+<title>Technik MBK Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Noto+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e; --surface: #111827; --card: #1a2235; --border: #1e2d45;
+    --accent: #00c2ff; --accent2: #ff6b2b; --green: #00e676; --yellow: #ffd600;
+    --red: #ff3d57; --text: #e8f0fe; --muted: #6b7a99;
+    --font-head: 'Rajdhani', sans-serif; --font-body: 'Noto Sans', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; max-width: 430px; margin: 0 auto; position: relative; overflow-x: hidden; }
+  .header { background: linear-gradient(135deg, #0d1529 0%, #0a1628 100%); padding: 52px 20px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; }
+  .logo-icon { width: 38px; height: 38px; background: linear-gradient(135deg, var(--accent), #0072ff); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 0 16px rgba(0,194,255,0.4); }
+  .header h1 { font-family: var(--font-head); font-size: 22px; font-weight: 700; letter-spacing: 1px; }
+  .header h1 span { color: var(--accent); }
+  .header-badge { background: var(--accent2); color: white; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px; }
+  .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: #0d1426; border-top: 1px solid var(--border); display: flex; z-index: 100; padding-bottom: env(safe-area-inset-bottom); }
+  .nav-btn { flex: 1; padding: 12px 0 10px; background: none; border: none; color: var(--muted); font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn svg { width: 22px; height: 22px; }
+  .content { padding: 16px 16px 100px; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; position: relative; }
+  .stat-num { font-family: var(--font-head); font-size: 32px; font-weight: 700; color: var(--accent); }
+  .task-card, .mangel-card, .checklist-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+  .task-badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; }
+  .badge-offen { background: rgba(0,194,255,0.1); color: var(--accent); }
+  .badge-erledigt { background: rgba(0,230,118,0.1); color: var(--green); }
+  .fab { position: fixed; bottom: 80px; right: 20px; width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: white; border: none; font-size: 24px; box-shadow: 0 4px 15px rgba(0,194,255,0.4); z-index: 99; }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 200; align-items: flex-end; backdrop-filter: blur(5px); }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 20px 20px 0 0; padding: 20px; width: 100%; max-height: 80vh; overflow-y: auto; }
+  .form-input, .form-select, .form-textarea { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; color: white; margin-top: 5px; margin-bottom: 15px; }
+  .btn { width: 100%; padding: 12px; border-radius: 10px; border: none; font-weight: 600; margin-top: 5px; cursor: pointer; }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-ghost { background: transparent; color: var(--muted); }
+  .history-item { display: flex; gap: 10px; margin-bottom: 10px; padding-left: 5px; border-left: 2px solid var(--border); }
+  .progress-bar-wrap { background: var(--border); height: 6px; border-radius: 3px; margin: 10px 0; }
+  .progress-bar { background: var(--green); height: 100%; border-radius: 3px; transition: 0.3s; }
+  .check-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #1e2d4533; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-icon">🔧</div>
+  <h1>Technik <span>MBK</span></h1>
+  <div class="header-badge" id="headerBadge">0 Offen</div>
+</div>
+
+<div class="content">
+  <div class="page active" id="page-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div style="font-size:11px;color:var(--muted)">OFFEN</div>
+        <div class="stat-num" id="statOffen">0</div>
+      </div>
+      <div class="stat-card">
+        <div style="font-size:11px;color:var(--muted)">MÄNGEL</div>
+        <div class="stat-num" id="statMaengel" style="color:var(--accent2)">0</div>
+      </div>
+    </div>
+    <h3 style="margin-bottom:10px; font-family:var(--font-head)">Nächste Aufgaben</h3>
+    <div id="dashList"></div>
+  </div>
+
+  <div class="page" id="page-aufgaben">
+    <h2 style="margin-bottom:15px">Aufgabenliste</h2>
+    <div id="aufgabenList"></div>
+  </div>
+
+  <div class="page" id="page-maengel">
+    <h2 style="margin-bottom:15px">Mängelmeldungen</h2>
+    <div id="maengelList"></div>
+  </div>
+
+  <div class="page" id="page-checkliste">
+    <h2 style="margin-bottom:15px">Checklisten</h2>
+    <div id="checklistList"></div>
+  </div>
+
+  <div class="page" id="page-historie">
+    <h2 style="margin-bottom:15px">Verlauf</h2>
+    <div id="historieList"></div>
+  </div>
+</div>
+
+<button class="fab" onclick="openModal()">＋</button>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="showPage('dashboard')" id="nav-dashboard">📊<br>Dash</button>
+  <button class="nav-btn" onclick="showPage('aufgaben')" id="nav-aufgaben">📋<br>Aufgaben</button>
+  <button class="nav-btn" onclick="showPage('maengel')" id="nav-maengel">⚠️<br>Mängel</button>
+  <button class="nav-btn" onclick="showPage('checkliste')" id="nav-checkliste">✅<br>Check</button>
+  <button class="nav-btn" onclick="showPage('historie')" id="nav-historie">🕒<br>Logs</button>
+</nav>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2 id="modalTitle">Neue Aufgabe</h2>
+    <input class="form-input" id="inpTitel" placeholder="Was ist zu tun?">
+    <input class="form-input" id="inpBereich" placeholder="Bereich / Maschine">
+    <select class="form-select" id="inpPrio">
+      <option value="niedrig">Niedrig</option>
+      <option value="mittel" selected>Mittel</option>
+      <option value="hoch">HOCH / KRITISCH</option>
+    </select>
+    <button class="btn btn-primary" onclick="saveData()">Speichern</button>
+    <button class="btn btn-ghost" onclick="closeModal()">Abbrechen</button>
+  </div>
+</div>
+
+<script>
+let aufgaben = JSON.parse(localStorage.getItem('mbk_tasks') || '[]');
+let maengel = JSON.parse(localStorage.getItem('mbk_bugs') || '[]');
+let historie = JSON.parse(localStorage.getItem('mbk_hist') || '[]');
+let checklisten = JSON.parse(localStorage.getItem('mbk_checks') || '[{"id":1,"name":"Wochenwartung","items":[{"t":"Ölstand","d":false},{"t":"Filter","d":false}]}]');
+
+let currentPage = 'dashboard';
+
+function save() {
+  localStorage.setItem('mbk_tasks', JSON.stringify(aufgaben));
+  localStorage.setItem('mbk_bugs', JSON.stringify(maengel));
+  localStorage.setItem('mbk_hist', JSON.stringify(historie));
+  localStorage.setItem('mbk_checks', JSON.stringify(checklisten));
+}
+
+function showPage(p) {
+  document.querySelectorAll('.page').forEach(pg => pg.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.getElementById('nav-'+p).classList.add('active');
+  currentPage = p;
+  render();
+}
+
+function openModal() {
+  document.getElementById('modalTitle').innerText = currentPage === 'maengel' ? 'Mangel melden' : 'Neue Aufgabe';
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+function saveData() {
+  const t = document.getElementById('inpTitel').value;
+  const b = document.getElementById('inpBereich').value;
+  const p = document.getElementById('inpPrio').value;
+  if(!t) return;
+
+  const obj = { id: Date.now(), titel: t, bereich: b, prio: p, status: 'offen', date: new Date().toLocaleDateString() };
+  
+  if(currentPage === 'maengel') {
+    maengel.unshift(obj);
+    historie.unshift({ t: 'Mangel gemeldet', d: t, c: 'orange' });
+  } else {
+    aufgaben.unshift(obj);
+    historie.unshift({ t: 'Aufgabe erstellt', d: t, c: 'blue' });
+  }
+  save(); closeModal(); render();
+  document.getElementById('inpTitel').value = '';
+}
+
+function solve(id, type) {
+  if(type === 'task') {
+    let a = aufgaben.find(x => x.id === id);
+    a.status = 'erledigt';
+    historie.unshift({ t: 'Erledigt', d: a.titel, c: 'green' });
+  } else {
+    maengel = maengel.filter(x => x.id !== id);
+  }
+  save(); render();
+}
+
+function toggleCheck(clId, idx) {
+  checklisten.find(c => c.id === clId).items[idx].d = !checklisten.find(c => c.id === clId).items[idx].d;
+  save(); render();
+}
+
+function render() {
+  // Stats
+  const offen = aufgaben.filter(a => a.status === 'offen').length;
+  document.getElementById('statOffen').innerText = offen;
+  document.getElementById('statMaengel').innerText = maengel.length;
+  document.getElementById('headerBadge').innerText = offen + ' Offen';
+
+  // Listen
+  document.getElementById('aufgabenList').innerHTML = aufgaben.map(a => `
+    <div class="task-card">
+      <div style="display:flex; justify-content:space-between">
+        <strong>${a.titel}</strong>
+        <span class="task-badge ${a.status === 'erledigt' ? 'badge-erledigt' : 'badge-offen'}">${a.status}</span>
+      </div>
+      <div style="font-size:12px; color:var(--muted); margin:5px 0">${a.bereich} | Prio: ${a.prio}</div>
+      ${a.status === 'offen' ? `<button class="btn btn-primary" onclick="solve(${a.id}, 'task')" style="padding:5px; font-size:12px">Abschließen</button>` : ''}
+    </div>`).join('');
+
+  document.getElementById('maengelList').innerHTML = maengel.map(m => `
+    <div class="mangel-card" style="border-left: 4px solid var(--red)">
+      <strong>${m.titel}</strong><br><small>${m.bereich}</small>
+      <button class="btn btn-primary" onclick="solve(${m.id}, 'bug')" style="padding:5px; margin-top:10px">Behoben</button>
+    </div>`).join('');
+
+  document.getElementById('checklistList').innerHTML = checklisten.map(cl => {
+    const done = cl.items.filter(i => i.d).length;
+    const pct = (done / cl.items.length) * 100;
+    return `
+    <div class="checklist-card">
+      <strong>${cl.name}</strong>
+      <div class="progress-bar-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+      ${cl.items.map((it, i) => `
+        <div class="check-item" onclick="toggleCheck(${cl.id}, ${i})">
+          <input type="checkbox" ${it.d ? 'checked' : ''}> ${it.t}
+        </div>`).join('')}
+    </div>`;
+  }).join('');
+
+  document.getElementById('historieList').innerHTML = historie.slice(0,20).map(h => `
+    <div class="history-item">
+      <div><strong>${h.t}</strong><br><small>${h.d}</small></div>
+    </div>`).join('');
+
+  document.getElementById('dashList').innerHTML = aufgaben.filter(a => a.status === 'offen').slice(0,3).map(a => `<div class="task-card"><strong>${a.titel}</strong><br><small>${a.bereich}</small></div>`).join('');
+}
+
+render();
+</script>
+</body>
+</html>
